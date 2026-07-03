@@ -1,0 +1,56 @@
+<?php
+require_once __DIR__ . '/../config/db.php';
+header('Content-Type: application/json; charset=utf-8');
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+try {
+    switch ($method) {
+
+        case 'GET':
+            $stmt = $pdo->query("SELECT * FROM materias ORDER BY id DESC");
+            echo json_encode($stmt->fetchAll());
+            break;
+
+        case 'POST':
+            $data = json_decode(file_get_contents('php://input'), true);
+            $stmt = $pdo->prepare("INSERT INTO materias (ncurso, cuatrimestre, anio, docente)
+                                    VALUES (:ncurso, :cuatrimestre, :anio, :docente)");
+            $stmt->execute([
+                ':ncurso'       => trim($data['ncurso'] ?? ''),
+                ':cuatrimestre' => trim($data['cuatrimestre'] ?? ''),
+                ':anio'         => (int)($data['anio'] ?? date('Y')),
+                ':docente'      => trim($data['docente'] ?? ''),
+            ]);
+            echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
+            break;
+
+        case 'PUT':
+            $data = json_decode(file_get_contents('php://input'), true);
+            $stmt = $pdo->prepare("UPDATE materias SET ncurso=:ncurso, cuatrimestre=:cuatrimestre,
+                                    anio=:anio, docente=:docente WHERE id=:id");
+            $stmt->execute([
+                ':ncurso'       => trim($data['ncurso'] ?? ''),
+                ':cuatrimestre' => trim($data['cuatrimestre'] ?? ''),
+                ':anio'         => (int)($data['anio'] ?? date('Y')),
+                ':docente'      => trim($data['docente'] ?? ''),
+                ':id'           => $data['id'] ?? 0,
+            ]);
+            echo json_encode(['success' => true]);
+            break;
+
+        case 'DELETE':
+            $data = json_decode(file_get_contents('php://input'), true);
+            $stmt = $pdo->prepare("DELETE FROM materias WHERE id = :id");
+            $stmt->execute([':id' => $data['id'] ?? 0]);
+            echo json_encode(['success' => true]);
+            break;
+
+        default:
+            http_response_code(405);
+            echo json_encode(['error' => 'Método no permitido']);
+    }
+} catch (PDOException $e) {
+    http_response_code(400);
+    echo json_encode(['error' => $e->getMessage()]);
+}
